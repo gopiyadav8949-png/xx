@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Surprise Loading... Mannu Edition 💫</title>
+<style>
+  :root{
+    --bg1:#FCE9F1; --bg2:#FBF1F6; --bg3:#F7E0EC;
+    --accent:#E85C8A; --accent-deep:#C13F6C;
+    --plum:#3A2C3E; --plum-soft:#75627A; --gold:#F4C15B; --card:#FFFFFF;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{
+    font-family:'Segoe UI','Poppins',sans-serif;
+    background: radial-gradient(circle at 50% -10%, var(--bg1) 0%, var(--bg2) 55%, var(--bg3) 100%);
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding: 20px 14px; color:var(--plum); overflow:hidden;
+    transition: background 0.8s ease;
+    position:relative;
+  }
+  .stage{ width:100%; max-width:440px; position:relative; z-index:3; }
+
+  .main-header{ display:flex; flex-direction:column; align-items:center; margin-bottom:12px; }
+  .main-header .header-photo{ width:74px; height:74px; border-radius:50%; overflow:hidden;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:26px;
+    box-shadow:0 6px 16px rgba(0,0,0,0.2); border:3px solid var(--gold); margin-bottom:6px; }
+  .main-header .header-photo img{ width:100%; height:100%; object-fit:cover; }
+  .main-header .header-name{ font-size:13px; font-weight:700; color:var(--plum-soft); }
+
+  #ambientLayer{ position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; }
+  .ambient-item{ position:absolute; top:-40px; will-change: transform; }
+
+  .dots-row{ display:flex; justify-content:center; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+  .dot{ width:22px; height:22px; border-radius:50%; background:#F6DDE9; color:var(--plum-soft); font-size:10px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; border:2px solid transparent; transition: all 0.2s; }
+  .dot.active{ background:var(--accent); color:#fff; border-color:var(--gold); transform: scale(1.15); }
+  .dot.done{ background:var(--gold); color:#fff; }
+
+  .progress-bar{ height:6px; background:#F6DDE9; border-radius:99px; overflow:hidden; margin-bottom:18px; }
+  .progress-fill{ height:100%; background:linear-gradient(90deg,var(--accent),var(--gold)); border-radius:99px; transition: width 0.5s ease, background 0.6s ease; width:10%; }
+
+  .panel{
+    background:var(--card); border-radius:22px; padding:26px 22px;
+    box-shadow:0 15px 40px rgba(58,44,62,0.18); text-align:center; min-height: 400px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    position:relative; overflow:hidden;
+  }
+
+  .avatar{ width:56px; height:56px; border-radius:50%; margin-bottom:10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:20px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.2); border:3px solid var(--gold); overflow:hidden; }
+  .avatar img{ width:100%; height:100%; object-fit:cover; }
+
+  .big-photo{ width:130px; height:130px; border-radius:50%; margin:0 auto 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:44px;
+    box-shadow:0 8px 22px rgba(0,0,0,0.22); border:4px solid var(--gold); overflow:hidden; }
+  .big-photo img{ width:100%; height:100%; object-fit:cover; }
+
+  .sorry-text{ font-size:14px; color:var(--accent-deep); font-weight:700; margin-top:10px; line-height:1.5; }
+
+  .step-title{ font-family: Georgia, serif; font-size:21px; color:var(--plum); margin-bottom:6px; }
+  .step-sub{ font-size:13.5px; color:var(--plum-soft); margin-bottom:18px; line-height:1.5; max-width:300px; }
+  .reveal{ font-size:15.5px; font-weight:600; color:var(--plum); line-height:1.55; margin:16px 0; min-height: 28px; }
+
+  .btn{
+    background:linear-gradient(135deg,var(--accent),var(--accent-deep)); color:#fff; border:none;
+    padding:13px 30px; font-size:14.5px; font-weight:700; border-radius:999px; cursor:pointer;
+    box-shadow:0 8px 20px rgba(0,0,0,0.2); letter-spacing:0.3px; transition: background 0.6s ease;
+  }
+  .btn:active{ transform:scale(0.96); }
+  .btn:disabled{ opacity:0.45; cursor:not-allowed; }
+  .btn.secondary{ background:var(--plum); }
+  .next-wrap{ margin-top: 16px; display:none; }
+  .next-wrap.show{ display:block; animation: pop 0.4s ease; }
+  @keyframes pop{ from{ transform:scale(0.8); opacity:0;} to{ transform:scale(1); opacity:1;} }
+
+  .footer-nav{ display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
+  .nav-arrow{ background:var(--card); border:2px solid #F6DDE9; color:var(--plum); font-weight:700; font-size:13px;
+    padding:9px 16px; border-radius:999px; cursor:pointer; }
+  .nav-arrow:disabled{ opacity:0.35; cursor:not-allowed; }
+  .step-count{ font-size:12px; color:var(--plum-soft); font-weight:600; }
+
+  /* Step 1 Scratch card */
+  .scratch-wrap{ position:relative; width:270px; height:135px; margin:0 auto 10px; border-radius:16px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,0.15); }
+  .scratch-under{ position:absolute; inset:0; background:var(--card); display:flex; align-items:center; justify-content:center; padding:14px; font-weight:700; font-size:14px; color:var(--plum); }
+  #scratchCanvas{ position:absolute; inset:0; cursor:pointer; touch-action:none; }
+
+  /* Step 2 Wheel */
+  .wheel-wrap{ position:relative; width:180px; height:180px; margin:0 auto 16px; }
+  .pointer{ position:absolute; top:-12px; left:50%; transform:translateX(-50%); z-index:5;
+    width:0;height:0; border-left:11px solid transparent; border-right:11px solid transparent; border-top:18px solid var(--plum); }
+  .wheel{ width:100%; height:100%; border-radius:50%; border:5px solid var(--card);
+    box-shadow:0 8px 22px rgba(0,0,0,0.2), 0 0 0 3px var(--gold);
+    transition: transform 4s cubic-bezier(.17,.67,.16,1);
+    background: conic-gradient(var(--accent) 0deg 90deg, var(--plum) 90deg 180deg, var(--gold) 180deg 270deg, var(--accent) 270deg 360deg); }
+  .hub{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:42px;height:42px; border-radius:50%;
+    background:var(--card); box-shadow:0 3px 8px rgba(0,0,0,0.2); display:flex; align-items:center; justify-content:center; font-size:17px; }
+
+  /* Step 3 Trivia */
+  .quiz-progress{ font-size:12px; font-weight:700; color:var(--plum-soft); margin-bottom:8px; }
+  .quiz-question{ font-size:16px; font-weight:700; color:var(--plum); margin-bottom:16px; max-width:290px; }
+  .quiz-options{ display:flex; flex-direction:column; gap:9px; width:100%; max-width:270px; }
+  .quiz-option{ background:#FBEFF5; border:2px solid #F3D6E5; color:var(--plum); font-weight:600; font-size:14px;
+    padding:11px 14px; border-radius:14px; cursor:pointer; transition: all 0.2s; }
+  .quiz-option:hover{ border-color:var(--accent); }
+  .quiz-option.chosen{ background:var(--accent); color:#fff; border-color:var(--accent-deep); }
+  .quiz-option:disabled{ cursor:not-allowed; opacity:0.7; }
+
+  /* Step 4 Reel */
+  .dancer{ font-size:56px; margin-bottom: 8px; animation: bounce 1s ease-in-out infinite; }
+  @keyframes bounce{ 0%,100%{ transform: translateY(0) rotate(-6deg); } 50%{ transform: translateY(-14px) rotate(6deg); } }
+
+  /* Lock screen input (shared styling) */
+  .riddle-input{ padding:12px 16px; border-radius:12px; border:2px solid #F3D6E5; font-size:15px; width:80%; max-width:260px; margin-bottom:10px; text-align:center; transition: transform 0.15s; }
+  .riddle-input:focus{ outline:none; border-color:var(--accent); }
+  .riddle-input.shake{ animation: shakeInput 0.4s; }
+  @keyframes shakeInput{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-8px);} 75%{transform:translateX(8px);} }
+  .riddle-feedback{ font-size:13px; color:var(--accent-deep); font-weight:600; min-height:18px; margin-bottom:6px; }
+
+  .compliment{ font-size:13px; color:var(--accent-deep); font-weight:700; margin-bottom:8px; animation: pop 0.4s ease; }
+
+  /* Step 5 Gift boxes */
+  .gift-row{ display:flex; gap:16px; justify-content:center; margin-bottom:10px; }
+  .gift-box{ font-size:44px; cursor:pointer; transition:transform 0.2s ease; }
+  .gift-box:hover{ transform: translateY(-4px) scale(1.08); }
+  .gift-box.chosen{ animation: shakeBox 0.4s; }
+  @keyframes shakeBox{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+
+  /* Step 6 Hold */
+  .hold-circle{ width:126px; height:126px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--plum));
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:13.5px; margin:0 auto 16px;
+    cursor:pointer; user-select:none; position:relative; overflow:hidden; }
+  .hold-fill{ position:absolute; bottom:0; left:0; right:0; height:0%; background:rgba(255,255,255,0.35); transition:height 0.05s linear; }
+
+  /* Step 7 Typewriter */
+  .typewriter{ font-size:15.5px; font-weight:600; color:var(--plum); line-height:1.6; min-height:100px; text-align:left; max-width:300px; }
+  .caret{ display:inline-block; width:2px; background:var(--accent); animation: blink 0.8s infinite; margin-left:2px; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  /* Step 8 Countdown */
+  .countdown-num{ font-size:60px; font-weight:800; color:var(--accent-deep); font-family:Georgia,serif; }
+
+  /* Step 10 Finale */
+  .finale-text{ font-size:18px; font-weight:700; color:var(--plum); line-height:1.6; }
+
+  .confetti{ position:fixed; top:-10px; z-index:30; font-size:20px; pointer-events:none; animation: fall linear forwards; }
+  @keyframes fall{ to{ transform: translateY(105vh) rotate(360deg); opacity:0.9; } }
+
+  @media (prefers-reduced-motion: reduce){ .wheel{transition:none;} .confetti{display:none;} .ambient-item{display:none;} .dancer{animation:none;} }
+</style>
+</head>
+<body>
+<div id="ambientLayer"></div>
+
+<div class="stage">
+  <div class="main-header" id="mainHeader"></div>
+  <div class="dots-row" id="dotsRow"></div>
+  <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+
+  <div class="panel" id="panel"></div>
+
+  <div class="footer-nav">
+    <button class="nav-arrow" id="prevArrow">← Peeche</button>
+    <span class="step-count" id="stepCount">Step 1 / 10</span>
+    <button class="nav-arrow" id="nextArrow">Aage →</button>
+  </div>
+</div>
+
+<script>
+/* ============ PHOTO PLACEHOLDER ============
+   Replace PHOTO_SRC with her actual photo (a URL or base64 string) to show
+   her real picture on EVERY screen. Until added, a placeholder emoji shows instead. */
+const PHOTO_SRC = "";
+const FRIEND_NAME = "Mannu";
+
+/* ============ PASSWORD ============
+   Lock-screen password — change to any nickname/inside-joke word.
+   Compared ignoring case and spaces. */
+const PASSWORD = "MANNU";
+
+/* ============ PER-STEP THEME ============ */
+const themes = [
+  null,
+  { bg1:'#F7E0EC', bg2:'#FBEFF5', bg3:'#F2CBE0', accent:'#E85C8A', accentDeep:'#C13F6C', ambient:'sparkle' },
+  { bg1:'#E3E6FB', bg2:'#F0F1FC', bg3:'#D2D6F5', accent:'#7B6FE0', accentDeep:'#5A4DC2', ambient:'star' },
+  { bg1:'#DDF3F5', bg2:'#EEFAFB', bg3:'#C6ECEF', accent:'#2FA9B8', accentDeep:'#1F7F8C', ambient:'note' },
+  { bg1:'#FBE4D2', bg2:'#FDF1E6', bg3:'#F7CFA9', accent:'#E8814C', accentDeep:'#C1602E', ambient:'flame' },
+  { bg1:'#E9F6DA', bg2:'#F3FBEA', bg3:'#D5EDB6', accent:'#6EA83A', accentDeep:'#4E7E24', ambient:'gift' },
+  { bg1:'#FDE9F0', bg2:'#FEF3F7', bg3:'#FAD0E1', accent:'#E85C8A', accentDeep:'#C13F6C', ambient:'trophy' },
+  { bg1:'#F1E6FB', bg2:'#F8F0FC', bg3:'#E3CEF7', accent:'#9A5FE0', accentDeep:'#7A3FBF', ambient:'sparkle' },
+  { bg1:'#FDF0D0', bg2:'#FEF8E6', bg3:'#F9E2A0', accent:'#E8A93F', accentDeep:'#C88625', ambient:'star' },
+  { bg1:'#FCE9F1', bg2:'#FDF3F7', bg3:'#F7D2E3', accent:'#E85C8A', accentDeep:'#C13F6C', ambient:'gift' },
+  { bg1:'#E3E6FB', bg2:'#F0F1FC', bg3:'#D2D6F5', accent:'#7B6FE0', accentDeep:'#5A4DC2', ambient:'trophy' }
+];
+
+function applyTheme(i){
+  const t = themes[i];
+  if(!t) return;
+  const root = document.documentElement.style;
+  root.setProperty('--bg1', t.bg1);
+  root.setProperty('--bg2', t.bg2);
+  root.setProperty('--bg3', t.bg3);
+  root.setProperty('--accent', t.accent);
+  root.setProperty('--accent-deep', t.accentDeep);
+}
+
+/* ============ AMBIENT ANIMATION ============ */
+const ambientSets = {
+  star: ['⭐','✨','🌟'],
+  sparkle: ['✨','💫','🌟'],
+  note: ['🎵','😂','🎶'],
+  gift: ['🎁','🎀','✨'],
+  flame: ['🔥','✨','😍'],
+  trophy: ['🏆','🎉','💛']
+};
+let ambientTimer = null;
+function startAmbient(type){
+  stopAmbient();
+  const layer = document.getElementById('ambientLayer');
+  const set = ambientSets[type] || ambientSets.sparkle;
+  ambientTimer = setInterval(() => {
+    const el = document.createElement('div');
+    el.className = 'ambient-item';
+    el.textContent = set[Math.floor(Math.random()*set.length)];
+    el.style.left = Math.random()*100 + 'vw';
+    el.style.fontSize = (14 + Math.random()*16) + 'px';
+    el.style.opacity = (0.35 + Math.random()*0.4).toFixed(2);
+    const duration = 5 + Math.random()*4;
+    el.style.transition = `transform ${duration}s linear, opacity ${duration}s linear`;
+    layer.appendChild(el);
+    requestAnimationFrame(() => {
+      el.style.transform = `translateY(${window.innerHeight + 80}px) rotate(${(Math.random()*360)|0}deg)`;
+    });
+    setTimeout(() => el.remove(), duration*1000 + 200);
+  }, 550);
+}
+function stopAmbient(){ if(ambientTimer){ clearInterval(ambientTimer); ambientTimer = null; } }
+
+/* ============ CONTENT (Friendship Day, flirty-teasing best-friend tone) ============ */
+const compliments = [
+  "Tere jaisi dost milna already jackpot hai, Mannu 💛",
+  "Tu jitni pyari dikhti hai, utni hi drama queen bhi hai 😂",
+  "Bina wajah bhi tere saath baat karke din ban jaata hai 😌",
+  "Honestly tujhse cuter koi dost hai hi nahi, fight me 😏",
+  "Har task ke saath aur confirm ho raha hai — tu literally best hai 💕",
+  "Mannu, tu sach mein ek number hai 🙈💛",
+  "Teri hasi sunke lagta hai sab kuch theek hai duniya mein 🥹",
+  "Ab please meri purani baatein lekar taunt karna thoda kam kar de 😅🙏"
+];
+const scratchMsgs = [
+  "Scratch karke pata chala: tere jaisi dost milna already jackpot hai 💛",
+  "Chhupa hua sach: teri smile sabse zyada dangerous hai, warning without warning 😏",
+  "Tu jitni funny hai, utni hi cute bhi hai — unfair combo 😌"
+];
+const wheelMsgs = [
+  "Wheel confirm karta hai: tu is duniya ki sabse vibe-wali insaan hai 😄",
+  "Result ye hai — official tag mil gaya: 'Sabse pyari dost' 👑",
+  "Spin ne bata diya: tere jaisa charm kisi aur mein nahi hai, seedha seedha 😏"
+];
+const triviaQuestions = [
+  {
+    q: "Sabse zyada bakwaas gossip kaun karta/karti hai?",
+    options: ["Main", "Tu", "Dono equally"],
+    resp: [
+      "Tune bhi maan liya finally, good girl 😂",
+      "Bilkul sahi socha — but main bhi kam nahi 😏",
+      "Yehi toh perfect jodi banata hai humein 💛"
+    ]
+  },
+  {
+    q: "Agar main kal missing ho jaun, sabse pehle kya karegi?",
+    options: ["Insta story dalungi 'RIP'", "Poori duniya dhoondhungi", "Tera phone hi steal kar lungi"],
+    resp: [
+      "Rude, but expected se 😂",
+      "Aww okay ye wala sun ke achha laga 🥹",
+      "Classic tu, apna hi fayda pehle dekhti hai 😏"
+    ]
+  },
+  {
+    q: "Sach bata — tujhe meri koi baat cute lagti hai?",
+    options: ["Haan, thodi", "Bilkul nahi 😜", "Puchna hi mat"],
+    resp: [
+      "Hehe, jaanti thi tu bolegi 😏💛",
+      "Jhooti kahin ki, tera camera roll bata dega sach 😂",
+      "Fine fine, secret hi rehne de 😌"
+    ]
+  }
+];
+const reelMsgs = [
+  "Yesss finally! Bahut wait karwaya tune 😄💌",
+  "Perfect, ab mera din ban gaya 💛",
+  "Teri bheji hui cheezein hamesha ek number hoti hain, no cap 😂"
+];
+const giftMsgs = [
+  "Is box mein tha ek sach: tere jaisi dost dobara nahi milegi, period.",
+  "Is box mein tha ek dare: kal koi cute selfie bhej, no excuses 😏",
+  "Is box mein tha ek promise: teasing hamesha good-vibes wali hi rahegi, meri jaan 💛"
+];
+const holdMsg = "Bilkul is hold jaisa hi hai humara bond — pressure aaye bhi to tootta nahi, bas aur pyaara ho jaata hai 🤝💕";
+const typewriterText = "Itne saare surprises ke baad bhi asli baat ye hai... tere jaisi dost milna khud ek jackpot hai, Mannu. Chahe kitni bhi ladai ho jaaye, ya kitne bhi din baat na ho, tu hamesha ussi jagah wapas mil jaati hai jahan choda tha. Thoda flirty tease karti hoon kabhi kabhi, but seedhi baat ye hai — tere jaisi banda dobara nahi banegi 😏 Happy Friendship Day, meri jaan. Aise hi rehna, aise hi hasaana, aur haan, ab agli reel jaldi bhej diya kar 💛";
+const tapFacts = [
+  "Fact: teri energy kisi bhi bore din ko interesting bana deti hai ✨",
+  "Fact: tu jitni funny hai, dosti karne walon ki list mein utni hi rare hai 😏",
+  "Fact: tere saath ki fights bhi kisi movie scene se kam nahi hoti 😂",
+  "Fact: tera gussa cute lagta hai, mat bata kisi ko maine bola 🙈",
+  "Fact: teri advice hamesha kaam ki hoti hai, chahe main sunu ya na sunu 💛",
+  "Fact: agar best friend ka koi trophy hota, tu hi le jaati 🏆"
+];
+const finaleText = "10/10 surprises complete, Mannu! 🎉<br><br>Bachpan ho ya aaj ka din, tu hamesha wahi vibe rahi 💛<br>Ye journey khatam hui, but hamari dosti kabhi khatam nahi hogi 😄<br><br>Happy Friendship Day, meri jaan! Tu sirf dost nahi, mera pura support system hai 🔥<br><br>Aur haan — please reel bhej diya karo thoda regularly, itna toh haq banta hai 😏💌 Milte hain jald hi 🤝💛";
+
+/* ============ ENGINE ============ */
+const TOTAL = 10;
+let step = 1;
+let stage = 'lock'; // 'lock' -> 'welcome' -> 'intro' -> 'journey'
+const panel = document.getElementById('panel');
+const progFill = document.getElementById('progFill');
+const stepCount = document.getElementById('stepCount');
+const dotsRow = document.getElementById('dotsRow');
+const prevArrow = document.getElementById('prevArrow');
+const nextArrow = document.getElementById('nextArrow');
+const completed = new Set();
+
+function avatarHTML(name){
+  const img = PHOTO_SRC ? `<img src="${PHOTO_SRC}" alt="${name}">` : '💛';
+  return `<div class="avatar">${img}</div><div style="font-size:12.5px;font-weight:700;color:var(--plum-soft);margin-bottom:10px;">${name}</div>`;
+}
+
+function bigPhotoHTML(fallback){
+  const img = PHOTO_SRC ? `<img src="${PHOTO_SRC}" alt="${FRIEND_NAME}">` : (fallback || '💛');
+  return `<div class="big-photo">${img}</div>`;
+}
+
+function buildDots(){
+  dotsRow.innerHTML = '';
+  for(let i=1;i<=TOTAL;i++){
+    const d = document.createElement('div');
+    d.className = 'dot' + (i===step ? ' active' : '') + (completed.has(i) ? ' done' : '');
+    d.textContent = i;
+    d.addEventListener('click', () => { step = i; render(); });
+    dotsRow.appendChild(d);
+  }
+}
+
+function updateChrome(){
+  progFill.style.width = (step/TOTAL*100) + '%';
+  stepCount.textContent = `Step ${step} / ${TOTAL}`;
+  prevArrow.disabled = step === 1;
+  buildDots();
+}
+
+function nextBtn(label){
+  return `<div class="next-wrap" id="nextWrap"><div class="compliment" id="complimentLine"></div><button class="btn secondary" id="nextBtn">${label || 'Agla Surprise →'}</button></div>`;
+}
+function armNext(){
+  completed.add(step);
+  buildDots();
+  const compliment = compliments[Math.floor(Math.random()*compliments.length)];
+  const cEl = document.getElementById('complimentLine');
+  if(cEl) cEl.textContent = compliment;
+  const w = document.getElementById('nextWrap');
+  const b = document.getElementById('nextBtn');
+  w.classList.add('show');
+  b.onclick = () => { if(step < TOTAL){ step++; render(); } };
+}
+
+function launchConfetti(n){
+  const emojis = ['🎉','✨','💛','🔥','🤝','😄'];
+  for(let i=0;i<(n||20);i++){
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    el.style.left = Math.random()*100 + 'vw';
+    el.style.animationDuration = (2+Math.random()*1.5)+'s';
+    el.style.fontSize = (16+Math.random()*14)+'px';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 3600);
+  }
+}
+
+prevArrow.addEventListener('click', () => { if(step>1){ step--; render(); } });
+nextArrow.addEventListener('click', () => { if(step<TOTAL){ step++; render(); } });
+
+function render(){
+  if(stage === 'lock'){
+    stopAmbient();
+    dotsRow.innerHTML = '';
+    progFill.style.width = '0%';
+    stepCount.textContent = 'Locked';
+    prevArrow.style.display = 'none';
+    nextArrow.style.display = 'none';
+    panel.innerHTML = '';
+    renderLock();
+    return;
+  }
+  if(stage === 'welcome'){
+    stopAmbient();
+    dotsRow.innerHTML = '';
+    progFill.style.width = '5%';
+    stepCount.textContent = 'Almost there...';
+    prevArrow.style.display = 'none';
+    nextArrow.style.display = 'none';
+    panel.innerHTML = '';
+    renderWelcome();
+    return;
+  }
+  if(stage === 'intro'){
+    stopAmbient();
+    dotsRow.innerHTML = '';
+    progFill.style.width = '8%';
+    stepCount.textContent = 'Ek baar peeche mudke...';
+    prevArrow.style.display = 'none';
+    nextArrow.style.display = 'none';
+    panel.innerHTML = '';
+    renderIntro();
+    return;
+  }
+  prevArrow.style.display = '';
+  nextArrow.style.display = '';
+  applyTheme(step);
+  const t = themes[step];
+  startAmbient(t ? t.ambient : 'sparkle');
+  updateChrome();
+  panel.innerHTML = '';
+  switch(step){
+    case 1: renderScratch(); break;
+    case 2: renderWheel(); break;
+    case 3: renderTrivia(); break;
+    case 4: renderReel(); break;
+    case 5: renderGift(); break;
+    case 6: renderHold(); break;
+    case 7: renderTypewriter(); break;
+    case 8: renderCountdown(); break;
+    case 9: renderCompliments(); break;
+    case 10: renderFinale(); break;
+  }
+}
+
+/* ---- Lock Screen ---- */
+function renderLock(){
+  panel.innerHTML = `
+    ${PHOTO_SRC ? bigPhotoHTML() : '<div class="avatar">🔒</div>'}
+    <div style="font-size:12.5px;font-weight:700;color:var(--plum-soft);margin-bottom:10px;">Sirf tere liye, Mannu</div>
+    <div class="step-title">Locked 🔐</div>
+    <div class="step-sub">Andar aane ke liye password daalo (hint: apna hi nickname 😉)</div>
+    <input type="text" class="riddle-input" id="lockInput" placeholder="Password daalo...">
+    <div class="riddle-feedback" id="lockFeedback"></div>
+    <button class="btn" id="lockBtn">Unlock Karo</button>
+  `;
+  const input = document.getElementById('lockInput');
+  function tryUnlock(){
+    const val = input.value.trim().toUpperCase();
+    const fb = document.getElementById('lockFeedback');
+    if(val.length && val === PASSWORD){
+      fb.textContent = 'Sahi password! 🎉';
+      fb.style.color = '#3f8a5c';
+      stage = 'welcome';
+      setTimeout(render, 500);
+    } else {
+      fb.textContent = 'Galat password, ek aur try maar 👀';
+      fb.style.color = 'var(--accent-deep)';
+      input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+    }
+  }
+  document.getElementById('lockBtn').addEventListener('click', tryUnlock);
+  input.addEventListener('keydown', (e) => { if(e.key === 'Enter') tryUnlock(); });
+}
+
+/* ---- Welcome message ---- */
+function renderWelcome(){
+  panel.innerHTML = `
+    ${avatarHTML(FRIEND_NAME)}
+    <div class="step-title">Ek Baat Suno 😏</div>
+    <div class="step-sub">Pata hi tha tu unlock kar hi legi — akhir Mannu hai, dimaag toh hai hi 😄</div>
+    <button class="btn" id="welcomeBtn">Chalo Shuru Karein →</button>
+  `;
+  document.getElementById('welcomeBtn').addEventListener('click', () => {
+    stage = 'intro';
+    render();
+  });
+}
+
+/* ---- Intro page ---- */
+function renderIntro(){
+  panel.innerHTML = `
+    ${bigPhotoHTML('💛')}
+    <div class="step-title">Happy Friendship Day, Mannu 💛</div>
+    <div class="step-sub" style="max-width:320px;">Kitna kuch badal gaya hai, par apni dosti waisi hi hai — wahi baatein, wahi ladai, wahi ek dusre ka saath. Aaj ka din bas tere naam hai.</div>
+    <div class="sorry-text">Yaadon ka pitara khol diya hai — chal ab celebrate karte hain 🔥</div>
+    <div style="margin-top:20px;">
+      <button class="btn" id="introBtn">Ab Chalo Celebrate Karein →</button>
+    </div>
+  `;
+  document.getElementById('introBtn').addEventListener('click', () => {
+    stage = 'journey';
+    render();
+  });
+}
+
+/* ---- Step 1: Scratch Card ---- */
+function renderScratch(){
+  panel.innerHTML = `
+    ${avatarHTML(FRIEND_NAME)}
+    <div class="step-title">Scratch the Card 🎉</div>
+    <div class="step-sub">Apni finger se card ko scratch karo aur poora reveal karo</div>
+    <div class="scratch-wrap">
+      <div class="scratch-under" id="scratchMsg"></div>
+      <canvas id="scratchCanvas" width="270" height="135"></canvas>
+    </div>
+    ${nextBtn()}
+  `;
+  document.getElementById('scratchMsg').innerHTML = '💛<br>' + scratchMsgs[Math.floor(Math.random()*scratchMsgs.length)];
+  const canvas = document.getElementById('scratchCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#F2CBE0';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.font = '46px Segoe UI';
+  ctx.textAlign = 'center';
+  ctx.fillText('💌', canvas.width/2, canvas.height/2 + 16);
+  ctx.fillStyle = '#5A3B4B';
+  ctx.font = 'bold 13px Segoe UI';
+  ctx.fillText('Finger se scratch karo 🖐️', canvas.width/2, canvas.height - 14);
+
+  let drawing = false, revealed = false;
+  function scratchAt(x,y){
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(x,y,18,0,Math.PI*2); ctx.fill();
+  }
+  function getPos(e){
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+    return {x: cx*(canvas.width/rect.width), y: cy*(canvas.height/rect.height)};
+  }
+  function checkCleared(){
+    if(revealed) return;
+    const data = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let clear = 0;
+    for(let i=3;i<data.length;i+=4*20){ if(data[i]===0) clear++; }
+    if(clear / (data.length/4/20) > 0.55){
+      revealed = true;
+      canvas.style.transition = 'opacity 0.4s';
+      canvas.style.opacity = '0';
+      launchConfetti(14);
+      armNext();
+    }
+  }
+  function start(e){ drawing = true; const p = getPos(e); scratchAt(p.x,p.y); }
+  function move(e){ if(!drawing) return; const p = getPos(e); scratchAt(p.x,p.y); checkCleared(); e.preventDefault(); }
+  function end(){ drawing = false; }
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', start);
+  canvas.addEventListener('touchmove', move, {passive:false});
+  canvas.addEventListener('touchend', end);
+}
+
+/* ---- Step 2: Wheel ---- */
+function renderWheel(){
+  panel.innerHTML = `
+    ${avatarHTML(FRIEND_NAME)}
+    <div class="step-title">Spin the Wheel 🎡</div>
+    <div class="step-sub">Ghumao aur dekho kya milta hai</div>
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <div class="wheel" id="wheel"></div>
+      <div class="hub">💛</div>
+    </div>
+    <button class="btn" id="spinBtn">SPIN KARO</button>
+    <div class="reveal" id="wheelReveal"></div>
+    ${nextBtn()}
+  `;
+  const wheel = document.getElementById('wheel');
+  const spinBtn = document.getElementById('spinBtn');
+  spinBtn.addEventListener('click', () => {
+    spinBtn.disabled = true;
+    const rot = 360*5 + Math.floor(Math.random()*360);
+    wheel.style.transform = `rotate(${rot}deg)`;
+    setTimeout(() => {
+      document.getElementById('wheelReveal').textContent = wheelMsgs[Math.floor(Math.random()*wheelMsgs.length)];
+      launchConfetti(16);
+      armNext();
+    }, 4100);
+  });
+}
+
+/* ---- Step 3: Mini Trivia ---- */
+function renderTrivia(){
+  panel.innerHTML = `
+    ${avatarHTML(FRIEND_NAME)}
+    <div class="step-title">Mini Trivia 🧠💛</div>
+    <div class="step-sub">3 sawaal, sirf hum dono ke baare mein</div>
+    <div id="quizArea"></div>
+    <div class="reveal" id="quizReveal"></div>
+    ${nextBtn()}
+  `;
+  let qIndex = 0;
+  const quizArea = document.getElementById('quizArea');
+  const revealEl = document.getElementById('quizReveal');
+  function showQuestion(){
+    const q = triviaQuestions[qIndex];
+    revealEl.textContent = '';
+    quizArea.innerHTML = `
+      <div class="quiz-progress">Sawaal ${qIndex+1} / ${triviaQuestions.length}</div>
+      <div class="quiz-question">${q.q}</div>
+      <div class="quiz-options">
+        ${q.options.map((opt,i)=>`<button class="quiz-option" data-i="${i}">${opt}</button>`).join('')}
+      </div>
+    `;
+    quizArea.querySelectorAll('.quiz-option').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        quizArea.querySelectorAll('.quiz-option').forEach(b=>b.disabled=true);
+        btn.classList.add('chosen');
+        const i = parseInt(btn.dataset.i);
+        revealEl.textContent = q.resp[i];
+        launchConfetti(10);
+        qIndex++;
+        if(qIndex < triviaQuestions.length){
+          setTimeout(showQuestion, 1400);
+        } else {
+          setTimeout(()=>{ armNext(); }, 1200);
+        }
+      });
+    });
+  }
+  showQuestion();
+}
+
+/* ---- Step 4: Reel Time ---- */
+function renderReel(){
+  panel.innerHTML = `
+    ${avatarHTML(FRIEND_NAME)}
+    <div class="step-title">Reel Time 🎥💌</div>
+    <div class="dancer">📱</div>
+    <div class="step-sub">Chal ab kaam ki baat — please reel bhej diya karo, bahut din ho gaye tera reel-dump dekhe hue 🥹</div>
+    <button class="btn" id="reelBtn">Reel Bhej Di ✅</button>
+    <div class="reveal" id="reelReveal"></div>
+    ${nextBtn()}
+  `;
+  document.getElementById('reelBtn').addEventListener('click', () => {
+    document.getElementById('reelReveal').textContent = reelMsgs[Math.floor(Math.random()*reelMsgs.length)];
+    launchConfetti(16);
+    armNext();
+  });
+}
+
+/* ---- Step 5: Gift Boxes ---- */
+function renderGift(){
+  panel.innerHTML = `
+    ${avatarHTML(FRIEND_NAME)}
+    <div class="step-title">Choose a Gift 🎁</div>
+    <div class="step-sub">Ek box choose karo</div>
+    <div class="gift-row" id="giftRow">
+      <div class="gift-box" data-i="0">🎁</div>
+      <div class="gift-box" data-i="1">🎀</div>
+      <div class="gift-box" data-i="2">📦</div>
+    </div>
+    <div class="reveal" id="giftReveal"></div>
+    ${nextBtn()}
+  `;
+  document.querySelectorAll('.gift-box').forEach(box => {
+    box.addEventListener('click', () => {
+      if(document.querySelector('.gift-box.chosen')) return;
+      box.classList.add('chosen');
+      const i = parseInt(box.dataset.i);
+      document.getElementById('giftReveal').textContent = giftMsgs[i];
+      launchConfetti(16);
+      armNext();
+    });
+  });
+}
+
+/* ---- Step 6: Hold ---- */
+function renderHold(){
+  panel.innerHTML = `
+    ${avatarHTML(FRIEND_NAME)}
+    <div class="step-title">Press &amp; Hold 🤲</div>
+    <div class="step-sub">Circle ko 2 second tak dabaye rakho — pinky promise wala vibe</div>
+    <div class="hold-circle" id="holdCircle"><div class="hold-fill" id="holdFill"></div><span style="position:relative;z-index:2;">HOLD KARO</span></div>
+    <div class="reveal" id="holdReveal"></div>
+    ${nextBtn()}
+  `;
+  const circle = document.getElementById('holdCircle');
+  const fill = document.getElementById('holdFill');
+  let interval = null, progress = 0, done = false;
+  function start(){
+    if(done) return;
+    interval = setInterval(() => {
+      progress += 5;
+      fill.style.height = progress + '%';
+      if(progress >= 100){
+        clearInterval(interval);
+        done = true;
+        document.getElementById('holdReveal').textContent = holdMsg;
+        launchConfetti(14);
+        armNext();
+      }
+    }, 50);
+  }
+  function stop(){
+    if(done) return;
+    clearInterval(interval);
+    progress = 0;
+    fill.style.height = '0%';
+  }
+  circle.addEventListener('mousedown', start);
+  circle.addEventListener('mouseup', stop);
+  circle.addEventListener('mouseleave', stop);
+  circle.addEventListener('touchstart', (e)=>{e.preventDefault(); start();});
+  circle.addEventListener('touchend', stop);
+}
+
+/* ---- Step 7: Typewriter ---- */
+function renderTypewriter(){
+  panel.innerHTML = `
+    ${avatarHTML(FRIEND_NAME)}
+    <div class="step-title">Ek Baat Suno 📝</div>
+    <div class="typewriter" id="typewriterText"><span id="twInner"></span><span class="caret">&nbsp;</span></div>
+    ${nextBtn()}
+  `;
+  const el = document.getElementById('twInner');
+  let i = 0;
+  function type(){
+    if(i < typewriterText.length){
+      el.innerHTML += typewriterText[i];
+      i++;
+      setTimeout(type, 26);
+    } else {
+      armNext();
+    }
+  }
+  type();
+}
+
+/* ---- Step 8: Countdown ---- */
+function renderCountdown(){
+  panel.innerHTML = `
+    ${avatarHTML(FRIEND_NAME)}
+    <div class="step-title">Ready Ho Jao... 🚀</div>
+    <div class="step-sub">Final surprise aa raha hai</div>
+    <div class="countdown-num" id="countNum">3</div>
+    ${nextBtn('Aage Chalo →')}
+  `;
+  let n = 3;
+  const numEl = document.getElementById('countNum');
+  const timer = setInterval(() => {
+    n--;
+    if(n > 0){
+      numEl.textContent = n;
+    } else {
+      numEl.textContent = '🎉';
+      clearInterval(timer);
+      launchConfetti(24);
+      armNext('Aage Chalo →');
+    }
+  }, 800);
+}
+
+/* ---- Step 9: Tap for Cute Facts ---- */
+function renderCompliments(){
+  panel.innerHTML = `
+    ${avatarHTML(FRIEND_NAME)}
+    <div class="step-title">Tap for Cute Facts 💌</div>
+    <div class="step-sub">3 baar tap kar, har baar naya fact milega</div>
+    <button class="btn" id="tapBtn">Tap Karo 👆</button>
+    <div class="reveal" id="tapReveal"></div>
+    ${nextBtn('Grand Finale →')}
+  `;
+  let taps = 0;
+  const used = new Set();
+  const btn = document.getElementById('tapBtn');
+  const reveal = document.getElementById('tapReveal');
+  btn.addEventListener('click', () => {
+    if(taps>=3) return;
+    let idx;
+    do{ idx = Math.floor(Math.random()*tapFacts.length); } while(used.has(idx) && used.size < tapFacts.length);
+    used.add(idx);
+    taps++;
+    reveal.textContent = tapFacts[idx];
+    launchConfetti(10);
+    if(taps===3){
+      btn.disabled = true;
+      btn.textContent = 'Ho Gaya ✅';
+      armNext('Grand Finale →');
+    }
+  });
+}
+
+/* ---- Step 10: Finale ---- */
+function renderFinale(){
+  panel.innerHTML = `
+    ${bigPhotoHTML('💛')}
+    <div class="finale-text">${finaleText}</div>
+    <div style="margin-top:22px;">
+      <button class="btn" id="replayBtn">Journey Phir Se Shuru Karo</button>
+    </div>
+  `;
+  completed.add(10);
+  buildDots();
+  launchConfetti(30);
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    step = 1; render();
+  });
+}
+
+function buildMainHeader(){
+  const header = document.getElementById('mainHeader');
+  const img = PHOTO_SRC ? `<img src="${PHOTO_SRC}" alt="${FRIEND_NAME}">` : '💛';
+  header.innerHTML = `<div class="header-photo">${img}</div><div class="header-name">${FRIEND_NAME} 💛</div>`;
+}
+
+buildMainHeader();
+render();
+</script>
+</body>
+</html>
